@@ -1,0 +1,42 @@
+# ===== Unity 核心缓存（必须忽略） =====
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]serSettings/
+/[Mm]emoryCaptures/
+
+# 打包输出目录
+/[Bb]uild/
+/[Bb]uilds/
+
+# ===== Rider / VS / IDE 缓存 =====
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ===== 系统垃圾文件 =====
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ===== Codex 相关（区分：公共AGENTS.md保留提交，本地私有override忽略） =====
+# AGENTS.md 提交给团队共用，不要注释这行！
+# AGENTS.md
+AGENTS.local.md
+AGENTS.override.md
+.codex/
+
+# ===== Node/npm（如果你后面在项目里加npm） =====
+node_modules/
+package-lock.json
+
+# ===== Unity 第三方插件可选（按需打开） =====
+# /Assets/AssetStoreTools*
+
+AGENTS.md
+
