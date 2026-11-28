@@ -19,10 +19,15 @@ namespace NightHotel.Framework
 
         public async Task InitializeAsync(string directory)
         {
+            var projectRoot = Directory.GetParent(Application.dataPath)?.FullName;
+            if (string.IsNullOrWhiteSpace(projectRoot)) throw new InvalidOperationException("无法确定应用数据目录的父目录。");
             if (string.IsNullOrWhiteSpace(directory) || directory.Contains("..") || Path.IsPathRooted(directory))
-                throw new ArgumentException("AB 目录必须是 StreamingAssets 内的相对目录。");
-            root = Application.streamingAssetsPath.TrimEnd('/', (char)92) + "/" + directory.Trim('/');
-            var bundle = await LoadFileAsync(Path.GetFileName(directory.TrimEnd('/')));
+                throw new ArgumentException("AB 目录必须是项目根目录内的相对目录。");
+            root = Path.GetFullPath(Path.Combine(projectRoot, directory));
+            var rootPrefix = Path.GetFullPath(projectRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!root.StartsWith(rootPrefix, Application.platform == RuntimePlatform.WindowsEditor || Application.platform == RuntimePlatform.WindowsPlayer ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                throw new ArgumentException("AB 目录必须位于项目根目录内。");
+            var bundle = await LoadFileAsync(Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
             manifest = bundle.LoadAsset<AssetBundleManifest>("AssetBundleManifest");
             if (manifest == null) throw new InvalidDataException("AB 清单不存在。");
         }

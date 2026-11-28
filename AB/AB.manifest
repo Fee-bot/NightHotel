@@ -1,0 +1,7 @@
+ManifestFileVersion: 0
+CRC: 776344729
+AssetBundleManifest:
+  AssetBundleInfos:
+    Info_0:
+      Name: buildselectpanel.u3d
+      Dependencies: {}

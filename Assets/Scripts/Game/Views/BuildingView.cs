@@ -20,8 +20,6 @@ namespace NightHotel.Game.Views
         [SerializeField] private Transform progressFill; // 进度条美术原始宽度为满进度。
         [SerializeField] private Transform healthFill;
         [SerializeField] private TextMesh label;
-        [SerializeField] private Color constructionTint = new Color(1, 1, 1, .45f);
-        [SerializeField] private Color readyTint = Color.white;
         public BuildingModel Model { get; private set; }
         private Vector3 progressScale;
         private Vector3 healthScale;
@@ -54,7 +52,6 @@ namespace NightHotel.Game.Views
                 else if (appearance.levels != null && appearance.levels.Length > 0)
                     body.sprite = appearance.levels[Mathf.Clamp(Math.Max(1, Model.Level) - 1, 0, appearance.levels.Length - 1)];
             }
-            body.color = Model.State == BuildingState.Constructing ? constructionTint : readyTint;
             body.enabled = !destroyed || appearance?.destroyed != null;
             SetFill(progressFill, progressScale, Model.Progress, Model.IsUnderConstruction);
             SetFill(healthFill, healthScale, Model.MaxHealth > 0 ? (float)Model.Health / Model.MaxHealth : 0, Model.Type == BuildingType.Door);

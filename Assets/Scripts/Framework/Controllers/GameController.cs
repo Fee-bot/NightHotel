@@ -63,7 +63,7 @@ namespace NightHotel.Framework
                 Saves = new SaveController(Application.persistentDataPath);
                 Assets = new AssetBundleController();
                 Scenes = new SceneController(Assets);
-                UI = new UIController(transform, Assets, Model);
+                UI = new UIController(transform, Assets, Model, config);
                 Audio = new AudioController(transform, Assets);
                 Model.SetStage(GameStage.LoadingSave, 0.15f);
                 Model.Restore(Saves.LoadOrCreate()); saveReady = true;

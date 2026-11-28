@@ -32,7 +32,9 @@ namespace NightHotel.Game.Models
             var definition = BuildingDefinition.Get(type);
             if (!IsEmpty || definition.Slot != Slot || definition.PresetOnly != preset) return false;
             Building = new BuildingModel(type, preset);
-            Building.Changed += OnBuildingChanged; Changed?.Invoke(); return true;
+            Building.Changed += OnBuildingChanged; 
+            Changed?.Invoke();
+            return true;
         }
 
         // 先由 Controller 验证昼夜状态；成功后统一返还 refund。
