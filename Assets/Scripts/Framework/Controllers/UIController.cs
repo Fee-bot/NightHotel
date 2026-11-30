@@ -100,9 +100,10 @@ namespace NightHotel.Framework
             if (panels.TryGetValue(bundle + "/" + asset, out var panel) && panel != null) panel.Close();
         }
 
-        public void Close(UIView panel)
+        public void ClosePanel(UIView panel)
         {
-            if (!disposed && panel != null && scenePanels.Contains(panel)) panel.Close();
+            if (disposed || panel == null) return;
+            if (scenePanels.Contains(panel) || panels.ContainsValue(panel)) panel.Close();
         }
 
         public void Dispose()

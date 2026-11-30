@@ -1,7 +1,10 @@
 ManifestFileVersion: 0
-CRC: 776344729
+CRC: 3792877817
 AssetBundleManifest:
   AssetBundleInfos:
     Info_0:
       Name: buildselectpanel.u3d
+      Dependencies: {}
+    Info_1:
+      Name: settingpanel.u3d
       Dependencies: {}

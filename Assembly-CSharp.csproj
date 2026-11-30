@@ -61,6 +61,8 @@
      <Compile Include="Assets\Scripts\Framework\Controllers\GameController.cs" />
      <Compile Include="Assets\Scripts\Framework\Core\UnityAsync.cs" />
      <Compile Include="Assets\Scripts\Framework\Controllers\AssetBundleController.cs" />
+     <Compile Include="Assets\Scripts\Game\Views\SettingsPanelView.cs" />
+     <Compile Include="Assets\Scripts\Game\Views\MainMenuView.cs" />
      <Folder Include="Assets" />
      <Folder Include="Assets\Scenes" />
      <Folder Include="Assets\Res\Prefab\Enemy" />
