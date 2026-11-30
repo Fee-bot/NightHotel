@@ -10,6 +10,7 @@ namespace NightHotel.Framework
     {
         public static GameController Instance { get; private set; }
         public GameModel Model { get; private set; }
+        public GameConfig Config => config;
         public SaveController Saves { get; private set; }
         public AssetBundleController Assets { get; private set; }
         public UIController UI { get; private set; }
@@ -23,7 +24,7 @@ namespace NightHotel.Framework
         private bool saveReady;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Instance = null; }
+        private static void ResetStatics() { Instance = null; UIController.ResetInstance(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
@@ -63,7 +64,7 @@ namespace NightHotel.Framework
                 Saves = new SaveController(Application.persistentDataPath);
                 Assets = new AssetBundleController();
                 Scenes = new SceneController(Assets);
-                UI = new UIController(transform, Assets, Model, config);
+                UI = new UIController(transform, Assets, Model);
                 Audio = new AudioController(transform, Assets);
                 Model.SetStage(GameStage.LoadingSave, 0.15f);
                 Model.Restore(Saves.LoadOrCreate()); saveReady = true;
@@ -83,7 +84,7 @@ namespace NightHotel.Framework
                 await Scenes.EnterAsync(config.entryScene, config.sceneBundle); EnsureAlive();
                 EnsureEventSystem();
                 if (!string.IsNullOrWhiteSpace(config.firstPanelAsset))
-                    await UI.OpenAsync<UIView>(config.firstPanelBundle, config.firstPanelAsset);
+                    await UI.ShowPanel<UIView>(config.firstPanelBundle, config.firstPanelAsset);
                 EnsureAlive();
                 if (!string.IsNullOrWhiteSpace(config.musicAsset))
                     await Audio.PlayMusicAsync(config.musicBundle, config.musicAsset);

@@ -54,7 +54,12 @@ namespace NightHotel.Game.Views
                 transform.position = canvasRect.TransformPoint(localPoint + canvasOffset);
         }
 
-        protected override void OnBeforeClose() => anchorTarget = null;
+        protected override void OnBeforeClose()
+        {
+            anchorTarget = null;
+            BuildingSelected = null;
+            Cancelled = null;
+        }
 
         protected override void Refresh() { }
 

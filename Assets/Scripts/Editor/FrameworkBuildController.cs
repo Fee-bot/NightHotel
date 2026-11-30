@@ -60,7 +60,7 @@ namespace NightHotel.Editor
                     try { Directory.Delete(output, true); }
                     catch (System.Exception exception)
                     {
-                        throw new System.IOException("无法清理旧 AB 输出目录，已取消构建：" + output + "。" + exception.Message, exception);
+                        throw new IOException("无法清理旧 AB 输出目录，已取消构建：" + output + "。" + exception.Message, exception);
                     }
                 }
                 Directory.CreateDirectory(output);

@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NightHotel.Game.Models;
-using NightHotel.Game.Views;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -11,24 +9,21 @@ namespace NightHotel.Framework
 {
     public sealed class UIController : IDisposable
     {
+        public static UIController Instance { get; private set; }
+        internal static void ResetInstance() { Instance = null; }
         private readonly AssetBundleController assets;
         private readonly GameModel model;
-        private readonly GameConfig config;
         private readonly Transform root;
         private readonly Transform staging;
         private readonly Dictionary<string, UIView> panels = new Dictionary<string, UIView>();
         private readonly Dictionary<string, Task<UIView>> pending = new Dictionary<string, Task<UIView>>();
         private readonly HashSet<UIView> scenePanels = new HashSet<UIView>();
-        private BuildSelectionPanelView buildSelectionPanel;
-        private Transform buildSelectionAnchor;
-        private Func<BuildingType, bool> buildingSelected;
-        private Action buildSelectionCancelled;
-        private int buildSelectionRequest;
         private bool disposed;
 
-        public UIController(Transform parent, AssetBundleController assets, GameModel model, GameConfig config)
+        public UIController(Transform parent, AssetBundleController assets, GameModel model)
         {
-            this.assets = assets; this.model = model; this.config = config;
+            if (Instance != null) throw new InvalidOperationException("UIController 单例已存在。");
+            this.assets = assets; this.model = model;
             var canvas = new GameObject("UIRoot", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvas.transform.SetParent(parent, false);
             canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -41,83 +36,10 @@ namespace NightHotel.Framework
             inactiveRoot.transform.SetParent(parent, false);
             inactiveRoot.SetActive(false);
             staging = inactiveRoot.transform;
+            Instance = this;
         }
 
-        public void ShowBuildSelectionPanel(Transform anchor, Func<BuildingType, bool> onSelected, Action onCancelled)
-        {
-            if (disposed) throw new ObjectDisposedException(nameof(UIController));
-            if (anchor == null) throw new ArgumentNullException(nameof(anchor));
-            if (onSelected == null) throw new ArgumentNullException(nameof(onSelected));
-            if (string.IsNullOrWhiteSpace(config.buildSelectionPanelBundle) || string.IsNullOrWhiteSpace(config.buildSelectionPanelAsset))
-            {
-                Debug.LogError("建造选择面板的 AB 包名或资源名未配置。");
-                return;
-            }
-            buildSelectionAnchor = anchor;
-            buildingSelected = onSelected;
-            buildSelectionCancelled = onCancelled;
-            _ = OpenBuildSelectionPanelAsync(++buildSelectionRequest);
-        }
-
-        private async Task OpenBuildSelectionPanelAsync(int request)
-        {
-            try
-            {
-                await OpenAsync<BuildSelectionPanelView>(config.buildSelectionPanelBundle, config.buildSelectionPanelAsset,
-                    panel =>
-                    {
-                        BindBuildSelectionPanel(panel);
-                        panel.SetAnchor(buildSelectionAnchor);
-                    },
-                    () => !disposed && request == buildSelectionRequest && buildSelectionAnchor != null);
-            }
-            catch (Exception exception)
-            {
-                if (!disposed && request == buildSelectionRequest)
-                    Debug.LogError($"建造选择面板加载失败，可再次点击格子重试（{config.buildSelectionPanelBundle}/{config.buildSelectionPanelAsset}）：{exception}");
-            }
-        }
-
-        private void BindBuildSelectionPanel(BuildSelectionPanelView panel)
-        {
-            if (buildSelectionPanel == panel) return;
-            UnbindBuildSelectionPanel();
-            buildSelectionPanel = panel;
-            panel.BuildingSelected += HandleBuildingSelected;
-            panel.Cancelled += HandleBuildSelectionCancelled;
-        }
-
-        private void HandleBuildingSelected(BuildingType type)
-        {
-            if (buildingSelected != null && buildingSelected(type)) CloseBuildSelectionPanel();
-        }
-
-        private void HandleBuildSelectionCancelled()
-        {
-            var cancelled = buildSelectionCancelled;
-            CloseBuildSelectionPanel();
-            cancelled?.Invoke();
-        }
-
-        public void CloseBuildSelectionPanel(Func<BuildingType, bool> owner = null)
-        {
-            if (owner != null && buildingSelected != owner) return;
-            ++buildSelectionRequest;
-            buildSelectionAnchor = null;
-            buildingSelected = null;
-            buildSelectionCancelled = null;
-            if (buildSelectionPanel != null) buildSelectionPanel.Close();
-        }
-
-        private void UnbindBuildSelectionPanel()
-        {
-            if (buildSelectionPanel == null) return;
-            buildSelectionPanel.BuildingSelected -= HandleBuildingSelected;
-            buildSelectionPanel.Cancelled -= HandleBuildSelectionCancelled;
-            buildSelectionPanel = null;
-        }
-
-        public async Task<T> OpenAsync<T>(string bundle, string asset, Action<T> beforeShow = null, Func<bool> shouldShow = null) where T : UIView
+        public async Task<T> ShowPanel<T>(string bundle, string asset, Action<T> beforeShow = null, Func<bool> shouldShow = null) where T : UIView
         {
             if (disposed) throw new ObjectDisposedException(nameof(UIController));
             var key = bundle + "/" + asset;
@@ -172,8 +94,9 @@ namespace NightHotel.Framework
             finally { pending.Remove(key); }
         }
 
-        public void Close(string bundle, string asset)
+        public void ClosePanel(string bundle, string asset)
         {
+            if (disposed || string.IsNullOrWhiteSpace(bundle) || string.IsNullOrWhiteSpace(asset)) return;
             if (panels.TryGetValue(bundle + "/" + asset, out var panel) && panel != null) panel.Close();
         }
 
@@ -186,8 +109,6 @@ namespace NightHotel.Framework
         {
             if (disposed) return;
             disposed = true;
-            CloseBuildSelectionPanel();
-            UnbindBuildSelectionPanel();
             foreach (var panel in panels.Values)
             {
                 if (panel == null) continue;
@@ -204,6 +125,7 @@ namespace NightHotel.Framework
             scenePanels.Clear();
             if (root != null) Object.Destroy(root.gameObject);
             if (staging != null) Object.Destroy(staging.gameObject);
+            if (Instance == this) Instance = null;
         }
     }
 }

@@ -13,6 +13,8 @@ namespace NightHotel.Framework
     {
         private readonly Dictionary<string, AssetBundle> loaded = new Dictionary<string, AssetBundle>();
         private readonly Dictionary<string, Task<AssetBundle>> pending = new Dictionary<string, Task<AssetBundle>>();
+        private readonly Dictionary<string, Object> assets = new Dictionary<string, Object>();
+        private readonly Dictionary<string, Task<Object>> pendingAssets = new Dictionary<string, Task<Object>>();
         private string root;
         private AssetBundleManifest manifest;
         private bool disposed;
@@ -44,12 +46,39 @@ namespace NightHotel.Framework
 
         public async Task<T> LoadAssetAsync<T>(string bundleName, string assetName) where T : Object
         {
-            var bundle = await LoadBundleAsync(bundleName);
-            var request = bundle.LoadAssetAsync<T>(assetName);
-            await UnityAsync.Wait(request);
             if (disposed) throw new ObjectDisposedException(nameof(AssetBundleController));
-            if (!(request.asset is T asset)) throw new FileNotFoundException($"资源不存在或类型错误：{bundleName}/{assetName}");
-            return asset;
+            var key = bundleName + "/" + assetName;
+            if (assets.TryGetValue(key, out var cached) && cached != null)
+                return RequireType<T>(cached, key);
+
+            if (!pendingAssets.TryGetValue(key, out var task))
+            {
+                task = LoadAssetObjectAsync(bundleName, assetName, key);
+                pendingAssets.Add(key, task);
+            }
+            return RequireType<T>(await task, key);
+        }
+
+        private async Task<Object> LoadAssetObjectAsync(string bundleName, string assetName, string key)
+        {
+            await Task.Yield();
+            try
+            {
+                var bundle = await LoadBundleAsync(bundleName);
+                var request = bundle.LoadAssetAsync<Object>(assetName);
+                await UnityAsync.Wait(request);
+                if (disposed) throw new ObjectDisposedException(nameof(AssetBundleController));
+                if (request.asset == null) throw new FileNotFoundException("资源不存在：" + key);
+                assets[key] = request.asset;
+                return request.asset;
+            }
+            finally { pendingAssets.Remove(key); }
+        }
+
+        private static T RequireType<T>(Object asset, string key) where T : Object
+        {
+            if (asset is T typed) return typed;
+            throw new InvalidOperationException($"资源类型错误：{key}，请求类型为 {typeof(T).Name}。");
         }
 
         private Task<AssetBundle> LoadFileAsync(string name)
@@ -101,8 +130,9 @@ namespace NightHotel.Framework
         public void Dispose()
         {
             disposed = true;
-            foreach (var bundle in loaded.Values) bundle.Unload(true);
+            foreach (var bundle in loaded.Values) bundle.Unload(false);
             loaded.Clear();
+            assets.Clear();
             manifest = null;
         }
     }

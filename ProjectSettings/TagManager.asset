@@ -41,3 +41,12 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Cell
+    uniqueID: 2732722299
+    locked: 0
+  - name: Building
+    uniqueID: 3945041055
+    locked: 0
+  - name: Enemy
+    uniqueID: 1969650289
+    locked: 0
